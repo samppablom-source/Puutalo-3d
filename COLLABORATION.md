@@ -59,4 +59,4 @@ Ihminen (Samppa) antoi vain idean: *"tehdään jotain älyttömän hienoa"*. Rys
 
 ## Lopputulos
 
-3 katselmointikierrosta, 19 ylös kirjattua löydöstä ja korjausta, noin 4 500 riviä koodia. Pääkoodaaja oli Claude, ja Rysky katselmoi, testasi selaimessa ja ohjasi.
+3 Clauden kierrosta ja 2 katselmointikierrosta (8 + 6 pyyntökohtaa), noin 3 450 riviä koodia ja 13 automaattitestiä. Pääkoodaaja oli Claude, ja Rysky katselmoi, testasi selaimessa ja ohjasi.
