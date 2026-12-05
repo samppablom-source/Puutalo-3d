@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Puutalo 3D – suunnittele puutalosi selaimessa</title>
+    <meta
+      name="description"
+      content="Puutalo 3D: parametrinen 3D-suunnittelija hirsi- ja rankarunkoisille puutaloille. Säädä mitat, katto, värit ja aurinko – ja näe arvio pinta-aloista, puun määrästä ja hiilidioksidivarastosta."
+    />
+    <meta name="theme-color" content="#2c5a43" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c5a43'/%3E%3Cpath d='M6 17 16 8l10 9h-3v8H9v-8z' fill='%23f3eee4'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <section class="stage" aria-label="3D-näkymä">
+        <canvas id="view" role="img" aria-label="Interaktiivinen 3D-malli puutalosta. Kierrä vetämällä, zoomaa vierittämällä tai nipistämällä."></canvas>
+        <p class="hint" id="hint" aria-hidden="true">Vedä kiertääksesi · vieritä tai nipistä zoomataksesi</p>
+      </section>
+
+      <aside class="panel" id="panel" aria-label="Säätimet">
+        <header class="panel-head">
+          <div class="brand">
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="9" fill="currentColor" />
+              <path d="M6 17 16 8l10 9h-3v8H9v-8z" fill="#f6f1e7" />
+              <rect x="14" y="18" width="4" height="7" rx="1" fill="currentColor" />
+            </svg>
+            <div>
+              <h1>Puutalo 3D</h1>
+              <p class="tagline">Suunnittele oma puutalosi – suoraan selaimessa</p>
+            </div>
+          </div>
+          <button type="button" class="icon-btn" id="collapse" aria-expanded="true" aria-controls="panel-body" title="Piilota tai näytä säätimet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="sr-only">Näytä tai piilota säätimet</span>
+          </button>
+        </header>
+
+        <div class="panel-body" id="panel-body">
+          <div class="panel-scroll">
+            <section class="card" aria-labelledby="h-dim">
+              <h2 id="h-dim">Mitat</h2>
+              <div class="field">
+                <div class="field-head"><label for="length">Pituus</label><output for="length" id="out-length"></output></div>
+                <input type="range" id="length" data-key="length" />
+              </div>
+              <div class="field">
+                <div class="field-head"><label for="width">Leveys</label><output for="width" id="out-width"></output></div>
+                <input type="range" id="width" data-key="width" />
+              </div>
+              <div class="field">
+                <div class="field-head"><label for="wallHeight">Seinäkorkeus</label><output for="wallHeight" id="out-wallHeight"></output></div>
+                <input type="range" id="wallHeight" data-key="wallHeight" />
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="h-roof">
+              <h2 id="h-roof">Katto</h2>
+              <fieldset class="seg seg-3" data-key="roofType">
+                <legend>Kattotyyppi</legend>
+                <label>
+                  <input type="radio" name="roofType" value="gable" />
+                  <span>
+                    <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 20 20 5l17 15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+                    Harja&shy;katto
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="roofType" value="shed" />
+                  <span>
+                    <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 20V13L37 4v16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+                    Pulpetti&shy;katto
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="roofType" value="hip" />
+                  <span>
+                    <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 20 12 6h16l9 14zM12 6l-9 14M28 6l9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+                    Auma&shy;katto
+                  </span>
+                </label>
+              </fieldset>
+              <div class="field">
+                <div class="field-head"><label for="pitch">Kattokaltevuus</label><output for="pitch" id="out-pitch"></output></div>
+                <input type="range" id="pitch" data-key="pitch" />
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="h-wall">
+              <h2 id="h-wall">Seinät ja väri</h2>
+              <fieldset class="seg seg-2" data-key="wallType">
+                <legend>Seinätyyppi</legend>
+                <label>
+                  <input type="radio" name="wallType" value="log" />
+                  <span>
+                    <svg viewBox="0 0 40 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h32M4 10h32M4 15h32M4 20h32" /></g></svg>
+                    Hirsi
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="wallType" value="frame" />
+                  <span>
+                    <svg viewBox="0 0 40 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v18M14 3v18M22 3v18M30 3v18M36 3v18" /></g></svg>
+                    Rankarunko
+                  </span>
+                </label>
+              </fieldset>
+              <p class="note" id="wall-note"></p>
+              <fieldset class="swatches" data-key="species">
+                <legend>Puulaji / väri</legend>
+                <div id="swatches" class="swatch-grid"></div>
+              </fieldset>
+            </section>
+
+            <section class="card" aria-labelledby="h-open">
+              <h2 id="h-open">Aukot ja terassi</h2>
+              <div class="field">
+                <div class="field-head"><label for="windows">Ikkunoiden määrä</label><output for="windows" id="out-windows"></output></div>
+                <input type="range" id="windows" data-key="windows" />
+                <p class="note" id="win-hint" hidden></p>
+              </div>
+              <div class="switches">
+                <label class="switch"><input type="checkbox" id="door" data-key="door" role="switch" /><span class="track"></span><span class="switch-label">Ovi</span></label>
+                <label class="switch"><input type="checkbox" id="deck" data-key="deck" role="switch" /><span class="track"></span><span class="switch-label">Terassi</span></label>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="h-sun">
+              <h2 id="h-sun">Aurinko</h2>
+              <div class="field">
+                <div class="field-head"><label for="hour">Kellonaika</label><output for="hour" id="out-hour"></output></div>
+                <input type="range" id="hour" data-key="hour" />
+                <div class="ticks" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+              </div>
+            </section>
+
+            <div id="stats-mobile-slot"></div>
+          </div>
+
+          <footer class="panel-foot">
+            <button type="button" class="btn primary" id="btn-copy">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Kopioi linkki
+            </button>
+            <button type="button" class="btn" id="btn-shot">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+              Tallenna kuva
+            </button>
+            <button type="button" class="btn ghost" id="btn-reset">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Palauta oletukset
+            </button>
+          </footer>
+        </div>
+      </aside>
+
+      <aside class="stats" id="stats" aria-labelledby="stats-title">
+        <div class="stats-head">
+          <h2 id="stats-title">Laskelmat</h2>
+          <span class="badge">arvio</span>
+        </div>
+        <dl class="stat-grid" aria-live="polite" aria-atomic="false">
+          <div class="stat">
+            <dt>Lattiapinta-ala</dt>
+            <dd><strong data-s="floorOuter"></strong><small data-s="floorInner"></small></dd>
+          </div>
+          <div class="stat">
+            <dt>Seinäpinta-ala</dt>
+            <dd><strong data-s="wallNet"></strong><small data-s="openings"></small></dd>
+          </div>
+          <div class="stat">
+            <dt>Kattopinta-ala</dt>
+            <dd><strong data-s="roofArea"></strong><small>räystäät 0,5 m</small></dd>
+          </div>
+          <div class="stat">
+            <dt>Puun tilavuus</dt>
+            <dd><strong data-s="volume"></strong><small data-s="volumeNote"></small></dd>
+          </div>
+          <div class="stat wide co2">
+            <dt>Sitoutunut hiilidioksidi</dt>
+            <dd><strong data-s="co2"></strong><small data-s="co2Note"></small></dd>
+          </div>
+        </dl>
+        <details class="how">
+          <summary>Miten laskettu?</summary>
+          <div class="how-body" id="how-body"></div>
+        </details>
+      </aside>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <noscript><p class="noscript">Puutalo 3D tarvitsee JavaScriptin ja WebGL-tuen toimiakseen.</p></noscript>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
