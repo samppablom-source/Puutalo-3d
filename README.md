@@ -12,7 +12,8 @@ Täysin staattinen sivu: ei build-vaihetta, ei npm:ää. Three.js ladataan CDN:s
 - **Puulaji / väri:** Mänty, Kuusi, Tervattu, Punamulta (valkoiset vuorilaudat), Harmaa, Valkoinen
 - **Aukot:** 0–12 ikkunaa (jakautuvat seinille mahtumisen mukaan), ovi, terassi pitkällä sivulla kaiteineen ja portaineen
 - **Aurinko:** kellonaika 6–21 – aurinko kulkee kaarta, valo lämpenee aamulla ja illalla, taivas ja sumu seuraavat
-- **Laskelmat:** lattia-, seinä- ja kattopinta-ala, puun tilavuus ja hiilidioksidi, kaava avattavassa osiossa
+- **Laskelmat:** lattia-, seinä- ja kattopinta-ala, puun tilavuus ja hiilidioksidi (tonneina, kg toissijaisena) sekä havainnollinen autovertailu; kaava ja oletukset avattavassa osiossa. Mobiilissa kolme tärkeintä lukua näkyvät aina 3D-näkymän päällä
+- **Kamera** sovittuu automaattisesti talon kokoon (pitää kiertokulman ja zoomaussuhteen)
 - **Jaettava URL:** koko tila on osoitteessa; „Kopioi linkki”
 - **Tallenna kuva** (PNG), **Palauta oletukset**
 - Responsiivinen: työpöydällä kelluva lasipaneeli, mobiilissa (<800 px) 3D-näkymä ylhäällä ja säätimet alla
@@ -35,6 +36,14 @@ python3 -m http.server 8000
 
 Polut ovat suhteellisia, joten alikansiossa julkaiseminen toimii. Tarvitaan verkkoyhteys CDN:ään (`cdn.jsdelivr.net`).
 
+## Testit
+
+Nollariippuvuuksinen Node-testi laskentafunktioille (pinta-alat käsin laskettuja arvoja vasten, CO₂-kaava, URL-parametrit):
+
+```sh
+node tests/calc.test.mjs
+```
+
 ## Rakenne
 
 | Tiedosto | Sisältö |
@@ -49,6 +58,7 @@ Polut ovat suhteellisia, joten alikansiossa julkaiseminen toimii. Tarvitaan verk
 | `src/scene.js` | Renderöijä, taivas, valot ja varjot, maa, puut, kivet, OrbitControls |
 | `src/textures.js` | Proseduraaliset tekstuurit (puun syy, peltikatto, sora, nurmi) |
 | `src/ui.js` | Paneelin sidonta ja laskelmien esitys |
+| `tests/calc.test.mjs` | Laskentafunktioiden testit |
 
 ## Laskentaoletukset (kaikki luvut ovat arvioita)
 
@@ -81,6 +91,8 @@ CO₂ = V × ρ × 0,5 × 44/12
 - 44/12 = CO₂:n ja hiilen moolimassojen suhde
 
 Luku kuvaa puuhun sitoutunutta hiiltä, ei rakennuksen elinkaaripäästöjä.
+
+**Autovertailu (arvio):** keskimääräisen suomalaisen henkilöauton oletetaan päästävän 1,6 t CO₂ vuodessa (n. 13 000 km × ~120 g/km). Vertailuluku = CO₂ ÷ 1,6 t.
 
 ## Tunnetut rajoitukset
 

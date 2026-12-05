@@ -22,6 +22,7 @@ export const C = {
   deckStructure: 0.07, // terassin laudat + rungot (m)
   carbonFraction: 0.5,
   co2Ratio: 44 / 12,
+  carYearCo2: 1600, // kg CO2 / vuosi: keskimääräinen henkilöauto (~13 000 km × ~120 g/km)
 };
 
 const rad = (deg) => (deg * Math.PI) / 180;
@@ -152,5 +153,6 @@ export function calculate(state) {
     volume: { walls: wallVolume, wallDetail, roof: roofVolume, floor: floorVolume, deck: deckVolume, total: volume },
     mass,
     co2,
+    carYears: co2 / C.carYearCo2,
   };
 }

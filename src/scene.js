@@ -23,22 +23,26 @@ function rng(seed) {
 /** Auringon asento ja värit kellonajalle 6–21. */
 export function sunAt(hour) {
   const f = Math.min(1, Math.max(0, (hour - 6) / 15));
-  const el = THREE.MathUtils.degToRad(4 + 50 * Math.pow(Math.sin(Math.PI * f), 0.9));
+  // Korkeus 2,5° (aamu/ilta) … 55° (keskipäivä): pitkät varjot aamulla ja illalla
+  const el = THREE.MathUtils.degToRad(2.5 + 52.5 * Math.pow(Math.sin(Math.PI * f), 1.25));
   const az = THREE.MathUtils.degToRad(100 - 200 * f); // itä (+x) -> etelä (+z) -> länsi (-x)
   const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   const k = Math.sin(el);
-  const warm = 1 - smooth(0.06, 0.5, k);
-  const mix = (a, b) => new THREE.Color(a).lerp(new THREE.Color(b), warm);
+  const warm = 1 - smooth(0.08, 0.62, k); // 1 = matala, punertava aurinko
+  const dusk = 1 - smooth(0.0, 0.3, k); // 1 = aivan horisontissa -> himmeämpi taivas
+  const mix = (a, b, dim = 0.32) => new THREE.Color(a).lerp(new THREE.Color(b), warm).multiplyScalar(1 - dim * dusk);
   return {
     dir,
     k,
     warm,
-    sunColor: mix('#fff4e4', '#ff9650'),
-    top: mix('#4a8bd8', '#5a74ad'),
-    horizon: mix('#cfe5f3', '#f2b186'),
-    intensity: 0.95 + 2.3 * smooth(0.0, 0.7, k),
-    hemi: 0.34 + 0.16 * k,
-    env: 0.42 + 0.3 * smooth(0, 0.6, k),
+    sunColor: new THREE.Color('#fff6e8').lerp(new THREE.Color('#ff7a30'), warm),
+    top: mix('#4a8bd8', '#3b4f8c'),
+    horizon: mix('#d3e8f5', '#f0955f', 0.22),
+    intensity: 0.75 + 2.6 * smooth(0.0, 0.8, k),
+    hemi: 0.32 + 0.2 * k,
+    hemiSky: new THREE.Color('#bcd7f0').lerp(new THREE.Color('#f3b690'), warm * 0.7),
+    env: 0.4 + 0.3 * smooth(0, 0.6, k),
+    exposure: 0.88 + 0.17 * smooth(0, 0.5, k),
   };
 }
 
@@ -89,7 +93,7 @@ export function createScene(canvas) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.minDistance = 5;
-  controls.maxDistance = 55;
+  controls.maxDistance = 80;
   controls.maxPolarAngle = Math.PI / 2 - 0.04;
   controls.screenSpacePanning = false;
   controls.update();
@@ -169,6 +173,8 @@ export function createScene(canvas) {
     sun.position.copy(s.dir).multiplyScalar(80);
     sun.target.position.set(0, 0, 0);
     hemi.intensity = s.hemi;
+    hemi.color.copy(s.hemiSky);
+    renderer.toneMappingExposure = s.exposure;
     skyUniforms.topColor.value.copy(s.top);
     skyUniforms.horizonColor.value.copy(s.horizon);
     skyUniforms.sunDir.value.copy(s.dir);
@@ -186,17 +192,68 @@ export function createScene(canvas) {
   }
 
   let viewShift = 0;
+  let freeWidth = 1;
   let size = { w: 1, h: 1 };
-  function resize(w, h, shiftPx = 0) {
+  let freeHeight = 1;
+  function resize(w, h, shiftPx = 0, freeW = w, bottomInset = 0) {
     size = { w, h };
     viewShift = shiftPx;
+    freeWidth = Math.max(1, freeW);
+    freeHeight = Math.max(1, h - bottomInset);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Pystysuunnassa kapea näkymä: levennä kuvakulmaa, jotta talo mahtuu
-    camera.fov = Math.min(68, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(19)) * Math.max(1, 1.25 / camera.aspect))));
-    if (shiftPx) camera.setViewOffset(w, h, -shiftPx, 0, w, h);
+    // Siirretään kuva vapaan alueen keskelle (paneelit / mobiilin sirut peittävät osan)
+    if (shiftPx || bottomInset) camera.setViewOffset(w, h, -shiftPx, Math.round(bottomInset / 2), w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    if (framedBox) frame(framedBox, false);
+    needsRender = true;
+  }
+
+  /* Kameran kehystys: pidä käyttäjän kiertokulma ja zoomaussuhde, sovita etäisyys talon kokoon */
+  let framedBox = null;
+  let frameDist = 0;
+  let userRatio = 1;
+  let goal = null;
+  function frame(box, immediate = false) {
+    framedBox = box;
+    const center = new THREE.Vector3((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, (box.z0 + box.z1) / 2);
+    // Tarkka sovitus nykyiseen katselusuuntaan (laatikon 8 kulmaa), kun vapaan alueen koko tunnetaan
+    const vfov = THREE.MathUtils.degToRad(camera.fov);
+    const tanV = Math.tan(vfov / 2) * (freeHeight / Math.max(1, size.h));
+    const tanH = Math.tan(vfov / 2) * (freeWidth / Math.max(1, size.h));
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
+    const upv = new THREE.Vector3().crossVectors(dir, right).normalize();
+    const margin = 1.1;
+    let dist = 0;
+    for (const x of [box.x0, box.x1])
+      for (const y of [box.y0, box.y1])
+        for (const z of [box.z0, box.z1]) {
+          const c = new THREE.Vector3(x, y, z).sub(center);
+          dist = Math.max(dist, c.dot(dir) + (margin * Math.abs(c.dot(right))) / tanH, c.dot(dir) + (margin * Math.abs(c.dot(upv))) / tanV);
+        }
+    // Pohja: pallo, jotta talo mahtuu myös kun käyttäjä kiertää sitä
+    const r = 0.5 * Math.hypot(box.x1 - box.x0, box.y1 - box.y0, box.z1 - box.z0);
+    dist = Math.max(dist, 0.72 * ((r / Math.sin(Math.min(Math.atan(tanV), Math.atan(tanH)))) * 1.04));
+    // Käyttäjän zoomaussuhde luetaan vain levossa – kesken animaation se vääristyisi
+    if (!goal && frameDist > 0) userRatio = camera.position.distanceTo(controls.target) / frameDist;
+    frameDist = dist;
+    goal = {
+      target: center,
+      dist: THREE.MathUtils.clamp(dist * userRatio, controls.minDistance, controls.maxDistance),
+    };
+    if (immediate) stepGoal(1);
+    needsRender = true;
+  }
+  function stepGoal(a) {
+    const t = controls.target;
+    const offset = camera.position.clone().sub(t);
+    const cur = offset.length();
+    t.lerp(goal.target, a);
+    const d = cur + (goal.dist - cur) * a;
+    camera.position.copy(t).addScaledVector(offset.normalize(), d);
+    if (a >= 1 || (t.distanceTo(goal.target) < 0.01 && Math.abs(d - goal.dist) < 0.01)) goal = null;
     needsRender = true;
   }
 
@@ -212,8 +269,13 @@ export function createScene(canvas) {
     renderer.render(scene, camera);
   }
 
+  let lastT = performance.now();
   function loop() {
     requestAnimationFrame(loop);
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    if (goal) stepGoal(1 - Math.exp(-dt * 7));
     const moved = controls.update();
     if (moved || needsRender) {
       needsRender = false;
@@ -233,6 +295,7 @@ export function createScene(canvas) {
     setHour,
     setHouse,
     resize,
+    frame,
     screenshot,
     requestRender: () => (needsRender = true),
     start: loop,

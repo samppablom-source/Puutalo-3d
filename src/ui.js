@@ -117,8 +117,13 @@ export function renderStats(r, state) {
   set(q('roofArea'), `${f1.format(r.roofArea)} m²`);
   set(q('volume'), `${f1.format(r.volume.total)} m³`);
   set(q('volumeNote'), `tiheys ${f0.format(r.species.density)} kg/m³ · ${f1.format(r.mass / 1000)} t`);
-  set(q('co2'), `${f0.format(r.co2)} kg CO₂`);
-  set(q('co2Note'), `≈ ${f1.format(r.co2 / 1000)} tonnia · ${r.species.speciesName}`);
+  set(q('co2'), `${f1.format(r.co2 / 1000)} t CO₂`);
+  set(q('co2Note'), `${f0.format(r.co2)} kg · ${r.species.speciesName}`);
+  const cars = r.carYears < 10 ? f1.format(r.carYears) : f0.format(r.carYears);
+  set(q('co2Compare'), `≈ ${cars} henkilöauton vuoden päästöt (arvio)`);
+  set($('[data-c="floor"]'), `${f0.format(r.floorOuter)} m²`);
+  set($('[data-c="volume"]'), `${f1.format(r.volume.total)} m³`);
+  set($('[data-c="co2"]'), `${f1.format(r.co2 / 1000)} t`);
 
   const hint = $('#win-hint');
   const short = r.windowsPlaced < r.windowsRequested;
@@ -157,12 +162,13 @@ function renderHow(r, state) {
     <p class="muted">Paksuudet ovat tasapaksuiksi muunnettuja puumääriä (esim. rangat k600, laudoitus, kattoruoteet).</p>
     <h3>Hiilidioksidi</h3>
     <p class="formula">CO₂ = V × ρ × 0,5 × 44/12</p>
-    <p>${f2.format(v.total)} m³ × ${f0.format(rho)} kg/m³ × 0,5 × 3,667 = <strong>${f0.format(r.co2)} kg CO₂</strong></p>
+    <p>${f2.format(v.total)} m³ × ${f0.format(rho)} kg/m³ × 0,5 × 3,667 = ${f0.format(r.co2)} kg = <strong>${f1.format(r.co2 / 1000)} t CO₂</strong></p>
     <ul>
       <li>ρ = puun tiheys kuivana-ilmassa (n. 12 % kosteus): mänty ≈ 460 kg/m³, kuusi ≈ 420 kg/m³. Valittu: ${r.species.speciesName}.</li>
       <li>0,5 = hiilen osuus kuivapainosta (karkea oletus; tiheyttä ei korjata kosteudella).</li>
       <li>44/12 = CO₂:n ja hiilen moolimassojen suhde.</li>
       <li>Luku kuvaa puuhun sitoutunutta hiiltä, ei koko rakennuksen elinkaaren päästöjä.</li>
+      <li><strong>Autovertailu:</strong> keskimääräisen suomalaisen henkilöauton oletetaan päästävän ${f1.format(C.carYearCo2 / 1000)} t CO₂ vuodessa (n. 13 000 km × ~120 g/km). Tulos = CO₂ ÷ ${f1.format(C.carYearCo2 / 1000)} t ≈ ${f1.format(r.carYears)} auton vuotta. Vertailu on havainnollinen arvio, ei laskennallinen väite.</li>
     </ul>`;
   if (html === lastHow) return;
   lastHow = html;

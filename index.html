@@ -24,6 +24,11 @@
     <div class="app">
       <section class="stage" aria-label="3D-näkymä">
         <canvas id="view" role="img" aria-label="Interaktiivinen 3D-malli puutalosta. Kierrä vetämällä, zoomaa vierittämällä tai nipistämällä."></canvas>
+        <div class="minis" aria-hidden="true">
+          <div class="mini"><strong data-c="floor"></strong><span>lattia</span></div>
+          <div class="mini"><strong data-c="volume"></strong><span>puuta</span></div>
+          <div class="mini accent"><strong data-c="co2"></strong><span>CO₂ (arvio)</span></div>
+        </div>
         <p class="hint" id="hint" aria-hidden="true">Vedä kiertääksesi · vieritä tai nipistä zoomataksesi</p>
       </section>
 
@@ -160,6 +165,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
               Palauta oletukset
             </button>
+            <p class="credit">
+              Rakennettu yhteistyössä: Rysky × Claude ·
+              <a href="https://github.com/samppablom-source/Puutalo-3d" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </p>
           </footer>
         </div>
       </aside>
@@ -188,7 +197,11 @@
           </div>
           <div class="stat wide co2">
             <dt>Sitoutunut hiilidioksidi</dt>
-            <dd><strong data-s="co2"></strong><small data-s="co2Note"></small></dd>
+            <dd>
+              <strong data-s="co2"></strong>
+              <small data-s="co2Note"></small>
+              <small class="compare" data-s="co2Compare"></small>
+            </dd>
           </div>
         </dl>
         <details class="how">

@@ -2,10 +2,11 @@
 
 import { createStore, createUrlSync, parseState, shareUrl } from './state.js';
 import { createScene } from './scene.js';
-import { buildHouse } from './house.js';
-import { calculate } from './calc.js';
+import { buildHouse, BASE } from './house.js';
+import { calculate, roofDims, C } from './calc.js';
 import { initUI, renderStats, toast } from './ui.js';
 
+const FRAME_KEYS = ['length', 'width', 'wallHeight', 'roofType', 'pitch', 'deck'];
 const GEO_KEYS = ['length', 'width', 'wallHeight', 'roofType', 'pitch', 'wallType', 'species', 'windows', 'door', 'deck'];
 
 const store = createStore(parseState(location.search));
@@ -47,9 +48,18 @@ store.subscribe((state, changed) => {
     queueRebuild();
     renderStats(calculate(state), state);
   }
+  if (changed.some((k) => FRAME_KEYS.includes(k))) view.frame(frameBox(state), false);
   if (changed.includes('hour')) view.setHour(state.hour);
   syncUrl();
 });
+
+/* Talon ympäröivä laatikko kameran kehystystä varten */
+function frameBox(s) {
+  const top = BASE + roofDims(s).ridge + 1.0;
+  const front = s.width / 2 + (s.deck ? C.deckDepth + 0.4 : 1.4);
+  const half = s.length / 2 + 0.8;
+  return { x0: -half, x1: half, y0: 0, y1: top, z0: -s.width / 2 - 0.8, z1: front };
+}
 
 /* ---- Toiminnot ---- */
 async function copyLink() {
@@ -111,7 +121,8 @@ function layout() {
     const right = stats.offsetWidth + 16;
     shift = Math.round((left - right) / 2);
   }
-  view.resize(Math.max(1, w), Math.max(1, h), shift);
+  const free = mobile ? w : Math.max(200, w - panel.getBoundingClientRect().right - stats.offsetWidth * 0.5);
+  view.resize(Math.max(1, w), Math.max(1, h), shift, free, mobile ? 80 : 0);
 }
 
 initUI(store, { copyLink, screenshot, reset, layoutChanged: layout });
@@ -125,11 +136,12 @@ renderStats(calculate(initial), initial);
 view.setHour(initial.hour);
 rebuild();
 layout();
+view.frame(frameBox(initial), true);
 view.start();
 
 // Ohjeteksti piiloon ensimmäisen vuorovaikutuksen jälkeen
 const hint = document.getElementById('hint');
 const hideHint = () => hint.classList.add('hidden');
-canvas.addEventListener('pointerdown', hideHint, { once: true });
-setTimeout(hideHint, 9000);
+for (const ev of ['pointerdown', 'wheel', 'touchstart']) canvas.addEventListener(ev, hideHint, { once: true, passive: true });
+setTimeout(hideHint, 4000);
 

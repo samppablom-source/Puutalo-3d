@@ -132,9 +132,17 @@ function makeMaterials(sp, aniso) {
     roofEdge: wood(H, col(sp.trim), 0.8),
     roof: new THREE.MeshStandardMaterial({
       map: getTexture('seam', aniso),
+      normalMap: getTexture('seamNormal', aniso),
+      normalScale: new THREE.Vector2(1.1, 1.1),
       color: col(sp.roof),
-      roughness: 0.5,
+      roughness: 0.48,
       metalness: 0.25,
+      vertexColors: true,
+    }),
+    ridge: new THREE.MeshStandardMaterial({
+      color: col(sp.roof, 1.55),
+      roughness: 0.42,
+      metalness: 0.3,
       vertexColors: true,
     }),
     metal: new THREE.MeshStandardMaterial({ color: '#2b2e31', roughness: 0.4, metalness: 0.7, vertexColors: true }),
@@ -269,7 +277,7 @@ function addLog(B, a, b, yc, r, rnd) {
   B.put('log', g, 0.88 + rnd() * 0.16);
 }
 
-function buildLogWall(B, wall, c, rnd) {
+function buildLogWall(B, wall, c, rnd, s) {
   const r = c * 0.52;
   const len = wall.len;
   const maxTop = Math.max(...wall.top.map((p) => p[1]));
@@ -281,8 +289,17 @@ function buildLogWall(B, wall, c, rnd) {
     let a = Math.max(iv[0], -len / 2);
     let b = Math.min(iv[1], len / 2);
     const ext = (i + wall.parity) % 2 === 0;
-    if (a <= -len / 2 + 1e-6) a = ext ? -len / 2 - LOG_OVERHANG : -len / 2 + 2 * r;
-    if (b >= len / 2 - 1e-6) b = ext ? len / 2 + LOG_OVERHANG : len / 2 - 2 * r;
+    // Räystäällä katto laskee ulospäin: jyrkällä katolla ylimpien hirsien nurkkaulkonema rajataan,
+    // ettei hirren pää työnny katon läpi.
+    let ov = LOG_OVERHANG;
+    const eaveDrops = s.roofType === 'hip' || wall.parity === 1;
+    if (eaveDrops) {
+      const tp = Math.tan((s.pitch * Math.PI) / 180);
+      const dt = ROOF_T / Math.cos((s.pitch * Math.PI) / 180);
+      ov = Math.min(LOG_OVERHANG, Math.max(0, (s.wallHeight + dt - 0.02 - (yc + r)) / tp));
+    }
+    if (a <= -len / 2 + 1e-6) a = ext ? -len / 2 - ov : -len / 2 + 2 * r;
+    if (b >= len / 2 - 1e-6) b = ext ? len / 2 + ov : len / 2 - 2 * r;
     const holes = wall.openings
       .filter((o) => yc > o.y0 + 1e-6 && yc < o.y1 - 1e-6)
       .map((o) => [o.u0, o.u1])
@@ -399,7 +416,7 @@ function buildWalls(B, s, plan, rnd) {
   for (const wall of wallDefs(s)) {
     wall.openings = placeOpenings(s, wall, c, plan);
     B.M.makeTranslation(wall.px, BASE, wall.pz).multiply(new THREE.Matrix4().makeRotationY(wall.rot));
-    if (s.wallType === 'log') buildLogWall(B, wall, c, rnd);
+    if (s.wallType === 'log') buildLogWall(B, wall, c, rnd, s);
     else buildFrameWall(B, wall, rnd);
     for (const o of wall.openings) (o.kind === 'door' ? decorateDoor : decorateWindow)(B, o);
   }
@@ -521,6 +538,75 @@ function polysToGeo(polys, roofUv) {
   return g;
 }
 
+function newell(p) {
+  const n = new THREE.Vector3();
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i];
+    const b = p[(i + 1) % p.length];
+    n.x += (a.y - b.y) * (a.z + b.z);
+    n.y += (a.z - b.z) * (a.x + b.x);
+    n.z += (a.x - b.x) * (a.y + b.y);
+  }
+  return n;
+}
+
+/** Käännetään monikulmio osoittamaan annettuun suuntaan. */
+function toward(poly, hint) {
+  return newell(poly).dot(hint) < 0 ? poly.slice().reverse() : poly;
+}
+
+/** Räystäs-/otsalauta reunalle a->b (reunan vasemmalla puolella on lape). */
+function addEaveBoard(B, a, b, t) {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const len = d.length();
+  d.normalize();
+  const out = new THREE.Vector3(-d.z, 0, d.x).normalize();
+  const y = new THREE.Vector3().crossVectors(out, d).normalize();
+  const g = new THREE.BoxGeometry(len + 0.06, t + 0.13, 0.05);
+  g.translate(0, (t + 0.03 - 0.1) / 2, 0.025);
+  setUvByNormal(g);
+  const m = new THREE.Matrix4().makeBasis(d, y, out).setPosition(a.clone().add(b).multiplyScalar(0.5));
+  g.applyMatrix4(m);
+  B.put('roofEdge', g);
+}
+
+/** Harja-/aumapelti: kaksi lappeen mukaista levyä + harjalista. */
+function addRidgeCap(B, a, b, faceA, faceB, dt, w) {
+  const up = new THREE.Vector3(0, dt, 0);
+  const A0 = a.clone().add(up);
+  const A1 = b.clone().add(up);
+  const e = new THREE.Vector3().subVectors(b, a).normalize();
+  const faces = [faceA, faceB].map((f) => {
+    const n = polyNormal(f);
+    const c = f.reduce((acc, v) => acc.add(v), new THREE.Vector3()).multiplyScalar(1 / f.length);
+    const sv = c.sub(a);
+    sv.addScaledVector(e, -sv.dot(e)).normalize();
+    return { n, sv };
+  });
+  const m = faces[0].n.clone().add(faces[1].n).normalize();
+  const P0 = A0.clone().addScaledVector(m, 0.075);
+  const P1 = A1.clone().addScaledVector(m, 0.075);
+  const lift = 0.028;
+  const polys = [];
+  const S = faces.map(({ n, sv }) => [
+    A0.clone().addScaledVector(sv, w).addScaledVector(n, lift),
+    A1.clone().addScaledVector(sv, w).addScaledVector(n, lift),
+  ]);
+  faces.forEach(({ n, sv }, i) => {
+    polys.push(toward([P0, P1, S[i][1], S[i][0]], m.clone().add(n)));
+    // reunalista, jotta lappeen ja pellin väliin ei jää rakoa
+    polys.push(
+      toward(
+        [S[i][0], S[i][1], S[i][1].clone().addScaledVector(n, -lift), S[i][0].clone().addScaledVector(n, -lift)],
+        sv,
+      ),
+    );
+  });
+  polys.push(toward([P0, S[0][0], S[1][0]], e.clone().negate()));
+  polys.push(toward([P1, S[0][1], S[1][1]], e));
+  B.put('ridge', polysToGeo(polys, false));
+}
+
 function buildRoof(B, s) {
   const polys = roofPolys(s).map(orient);
   const dt = ROOF_T / Math.cos((s.pitch * Math.PI) / 180);
@@ -530,7 +616,6 @@ function buildRoof(B, s) {
   B.put('roof', polysToGeo(polys.map((p) => p.map((v) => v.clone().add(up))), true));
   B.put('roofEdge', polysToGeo(polys.map((p) => p.map((v) => v.clone()).reverse()), false));
 
-  // Reunalaudat: reunat jotka kuuluvat vain yhteen lappeeseen
   const key = (v) => `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
   const edges = new Map();
   for (const p of polys)
@@ -539,13 +624,18 @@ function buildRoof(B, s) {
       const b = p[(i + 1) % p.length];
       const k = [key(a), key(b)].sort().join('|');
       if (!edges.has(k)) edges.set(k, []);
-      edges.get(k).push([a, b]);
+      edges.get(k).push({ a, b, face: p });
     }
   const fascia = [];
   for (const list of edges.values()) {
-    if (list.length !== 1) continue;
-    const [a, b] = list[0];
-    fascia.push([a.clone(), b.clone(), b.clone().add(up), a.clone().add(up)]);
+    if (list.length === 1) {
+      const { a, b } = list[0];
+      fascia.push([a.clone(), b.clone(), b.clone().add(up), a.clone().add(up)]);
+      addEaveBoard(B, a, b, ROOF_T);
+    } else if (list.length === 2) {
+      const hip = s.roofType === 'hip' && Math.abs(list[0].a.y - list[0].b.y) > 1e-3;
+      addRidgeCap(B, list[0].a, list[0].b, list[0].face, list[1].face, dt, hip ? 0.16 : 0.2);
+    }
   }
   if (fascia.length) B.put('roofEdge', polysToGeo(fascia, false));
 }

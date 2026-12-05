@@ -138,6 +138,33 @@ export function getTexture(name, aniso = 8) {
       tex = finish(c, 1.0, { aniso });
       break;
     }
+    case 'seamNormal': {
+      // Konesauman korotus normaalikarttana: saumat u-suunnassa 0,5 m välein
+      const size = 256;
+      const c = canvas(size);
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      const sigma = 4.5;
+      for (let x = 0; x < size; x++) {
+        let d = ((x + size / 4) % (size / 2)) - size / 4; // etäisyys lähimpään saumaan
+        const hgt = Math.exp(-(d * d) / (sigma * sigma));
+        const dh = (-2 * d) / (sigma * sigma) * hgt;
+        const nx = Math.max(-1, Math.min(1, -dh * 3.3));
+        const len = Math.hypot(nx, 1);
+        const r = Math.round(((nx / len) * 0.5 + 0.5) * 255);
+        const b = Math.round(((1 / len) * 0.5 + 0.5) * 255);
+        for (let y = 0; y < size; y++) {
+          const i = (y * size + x) * 4;
+          img.data[i] = r;
+          img.data[i + 1] = 128;
+          img.data[i + 2] = b;
+          img.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      tex = finish(c, 1.0, { srgb: false, aniso });
+      break;
+    }
     case 'gravel':
     case 'stone': {
       const size = 512;
