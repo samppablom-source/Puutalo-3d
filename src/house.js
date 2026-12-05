@@ -134,9 +134,9 @@ function makeMaterials(sp, aniso) {
       map: getTexture('seam', aniso),
       normalMap: getTexture('seamNormal', aniso),
       normalScale: new THREE.Vector2(1.1, 1.1),
-      color: col(sp.roof),
-      roughness: 0.48,
-      metalness: 0.25,
+      color: col(sp.roof, 1.6),
+      roughness: 0.5,
+      metalness: 0.1,
       vertexColors: true,
     }),
     ridge: new THREE.MeshStandardMaterial({
@@ -666,11 +666,10 @@ function platform(B, x0, x1, z0, z1, top, rnd) {
   const pl = (x1 - x0) / pieces;
   for (let i = 0; i < n; i++)
     for (let k = 0; k < pieces; k++) {
-      const stagger = (i % 2) * pl * 0.0;
       B.box(
         'deck',
-        x0 + k * pl + stagger + 0.004,
-        x0 + (k + 1) * pl + stagger - 0.004,
+        x0 + k * pl + 0.004,
+        x0 + (k + 1) * pl - 0.004,
         top - 0.032,
         top,
         z0 + i * pitch + 0.006,

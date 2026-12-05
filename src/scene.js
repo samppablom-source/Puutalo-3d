@@ -21,7 +21,7 @@ function rng(seed) {
 }
 
 /** Auringon asento ja värit kellonajalle 6–21. */
-export function sunAt(hour) {
+function sunAt(hour) {
   const f = Math.min(1, Math.max(0, (hour - 6) / 15));
   // Korkeus 2,5° (aamu/ilta) … 55° (keskipäivä): pitkät varjot aamulla ja illalla
   const el = THREE.MathUtils.degToRad(2.5 + 52.5 * Math.pow(Math.sin(Math.PI * f), 1.25));
@@ -39,9 +39,9 @@ export function sunAt(hour) {
     top: mix('#4a8bd8', '#3b4f8c'),
     horizon: mix('#d3e8f5', '#f0955f', 0.22),
     intensity: 0.75 + 2.6 * smooth(0.0, 0.8, k),
-    hemi: 0.32 + 0.2 * k,
+    hemi: 0.32 + 0.2 * k + 2.1 * dusk, // täytevalo matalalla auringolla: varjot eivät mustu
     hemiSky: new THREE.Color('#bcd7f0').lerp(new THREE.Color('#f3b690'), warm * 0.7),
-    env: 0.4 + 0.3 * smooth(0, 0.6, k),
+    env: 0.4 + 0.3 * smooth(0, 0.6, k) + 1.4 * dusk,
     exposure: 0.88 + 0.17 * smooth(0, 0.5, k),
   };
 }
@@ -96,6 +96,8 @@ export function createScene(canvas) {
   controls.maxDistance = 80;
   controls.maxPolarAngle = Math.PI / 2 - 0.04;
   controls.screenSpacePanning = false;
+  controls.autoRotate = false;
+  controls.autoRotateSpeed = 1.2; // ~50 s / kierros
   controls.update();
   controls.addEventListener('change', () => {
     const t = controls.target;
@@ -191,13 +193,11 @@ export function createScene(canvas) {
     needsRender = true;
   }
 
-  let viewShift = 0;
   let freeWidth = 1;
   let size = { w: 1, h: 1 };
   let freeHeight = 1;
   function resize(w, h, shiftPx = 0, freeW = w, bottomInset = 0) {
     size = { w, h };
-    viewShift = shiftPx;
     freeWidth = Math.max(1, freeW);
     freeHeight = Math.max(1, h - bottomInset);
     renderer.setSize(w, h, false);
@@ -276,7 +276,7 @@ export function createScene(canvas) {
     const dt = Math.min(0.1, (now - lastT) / 1000);
     lastT = now;
     if (goal) stepGoal(1 - Math.exp(-dt * 7));
-    const moved = controls.update();
+    const moved = controls.update(dt); // dt -> automaattipyöritys tasaista kuvataajuudesta riippumatta
     if (moved || needsRender) {
       needsRender = false;
       draw();
@@ -288,24 +288,13 @@ export function createScene(canvas) {
     return canvas.toDataURL('image/png');
   }
 
-  return {
-    anisotropy,
-    camera,
-    controls,
-    setHour,
-    setHouse,
-    resize,
-    frame,
-    screenshot,
-    requestRender: () => (needsRender = true),
-    start: loop,
-    get viewShift() {
-      return viewShift;
-    },
-    get size() {
-      return size;
-    },
-  };
+  /** Hidas automaattipyöritys (ei tallenneta URLiin). Silmukka piirtää niin kauan kuin kamera liikkuu. */
+  function setAutoRotate(on) {
+    controls.autoRotate = on;
+    needsRender = true;
+  }
+
+  return { anisotropy, setHour, setHouse, resize, frame, setAutoRotate, screenshot, start: loop };
 }
 
 /* ---------- Puut, kivet ---------- */

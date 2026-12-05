@@ -92,6 +92,86 @@ body {
 .minis {
   display: none;
 }
+
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.tpl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--sand);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+  min-width: 0;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+.tpl svg {
+  width: 34px;
+  height: 30px;
+}
+.tpl:hover {
+  background: #e9e2d2;
+}
+.tpl:active {
+  transform: scale(0.97);
+}
+.tpl[aria-pressed='true'] {
+  background: var(--forest);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(44, 90, 67, 0.3);
+}
+
+.rotate-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 99px;
+  background: rgba(251, 248, 242, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px rgba(28, 40, 32, 0.18);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rotate-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.rotate-btn:hover {
+  background: #fff;
+}
+.rotate-btn[aria-pressed='true'] {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fff;
+}
+.rotate-btn[aria-pressed='true'] svg {
+  animation: spin 3s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .credit {
   grid-column: 1 / -1;
   margin: 2px 0 0;
@@ -774,8 +854,16 @@ legend {
     flex-basis: 55dvh;
   }
   .hint {
-    bottom: 92px;
+    top: 14px;
+    bottom: auto;
     font-size: 12px;
+  }
+  .rotate-btn {
+    top: auto;
+    right: 12px;
+    bottom: 88px;
+    min-height: 36px;
+    font-size: 13px;
   }
   .panel {
     position: relative;

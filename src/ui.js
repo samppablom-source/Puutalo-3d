@@ -1,7 +1,7 @@
 // Paneelin sidonta: säätimet <-> tila, laskelmien esitys, toast.
 
 import { LIMITS } from './state.js';
-import { SPECIES, SPECIES_ORDER } from './presets.js';
+import { SPECIES, SPECIES_ORDER, TEMPLATES } from './presets.js';
 import { C } from './calc.js';
 
 const nf = (d) => new Intl.NumberFormat('fi-FI', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -36,6 +36,22 @@ export function initUI(store, actions) {
     el.step = lim.step;
     el.addEventListener('input', () => store.set({ [el.dataset.key]: parseFloat(el.value) }));
   }
+
+  // Mallipohjat
+  const tplBox = $('#templates');
+  for (const t of TEMPLATES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tpl';
+    btn.dataset.id = t.id;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = `<svg viewBox="0 0 30 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg><span>${t.label}</span>`;
+    tplBox.append(btn);
+  }
+  tplBox.addEventListener('click', (e) => {
+    const btn = e.target.closest('.tpl');
+    if (btn) store.set(TEMPLATES.find((t) => t.id === btn.dataset.id).values);
+  });
 
   // Segmentit
   for (const group of $$('fieldset.seg')) {
@@ -91,6 +107,10 @@ export function initUI(store, actions) {
     }
     for (const r of $$('input', swatchBox)) r.checked = r.value === state.species;
     for (const el of $$('input[type=checkbox][data-key]')) el.checked = !!state[el.dataset.key];
+    for (const btn of $$('.tpl', tplBox)) {
+      const t = TEMPLATES.find((x) => x.id === btn.dataset.id);
+      btn.setAttribute('aria-pressed', String(Object.entries(t.values).every(([k, v]) => state[k] === v)));
+    }
     $('#wall-note').textContent =
       state.wallType === 'log'
         ? 'Pyöreät hirret ja ulkonevat nurkat (nurkkasalvos).'

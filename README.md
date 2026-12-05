@@ -1,11 +1,14 @@
 # Puutalo 3D
 
+🌲 **Kokeile livenä:** https://samppablom-source.github.io/Puutalo-3d/
+
 Parametrinen 3D-puutalosuunnittelija, joka toimii suoraan selaimessa. Säädä talon mitat, kattotyyppi, seinärakenne, puulaji ja väri, ikkunat, ovi, terassi sekä auringon asento – ja näe samalla arvio pinta-aloista, puun määrästä ja puuhun sitoutuneesta hiilidioksidista.
 
 Täysin staattinen sivu: ei build-vaihetta, ei npm:ää. Three.js ladataan CDN:stä (import map, versio 0.170.0).
 
 ## Ominaisuudet
 
+- **Mallit:** neljä yhden klikkauksen mallipohjaa (Saunamökki, Kesämökki, Omakotitalo, Moderni), jotka asettavat kaikki parametrit; aktiivinen malli korostuu
 - **Mitat:** pituus 4–16 m, leveys 3–10 m, seinäkorkeus 2,4–4 m
 - **Katto:** harjakatto, pulpettikatto, aumakatto; kaltevuus 10–45°; räystäät 0,5 m
 - **Seinät:** hirsi (pyöreät hirret, ulkonevat nurkat) tai rankarunko (pystyvuoraus peiterimoilla, nurkkalaudat)
@@ -13,6 +16,7 @@ Täysin staattinen sivu: ei build-vaihetta, ei npm:ää. Three.js ladataan CDN:s
 - **Aukot:** 0–12 ikkunaa (jakautuvat seinille mahtumisen mukaan), ovi, terassi pitkällä sivulla kaiteineen ja portaineen
 - **Aurinko:** kellonaika 6–21 – aurinko kulkee kaarta, valo lämpenee aamulla ja illalla, taivas ja sumu seuraavat
 - **Laskelmat:** lattia-, seinä- ja kattopinta-ala, puun tilavuus ja hiilidioksidi (tonneina, kg toissijaisena) sekä havainnollinen autovertailu; kaava ja oletukset avattavassa osiossa. Mobiilissa kolme tärkeintä lukua näkyvät aina 3D-näkymän päällä
+- **Pyöritä:** hidas automaattipyöritys napista (oletuksena pois, ei tallennu linkkiin)
 - **Kamera** sovittuu automaattisesti talon kokoon (pitää kiertokulman ja zoomaussuhteen)
 - **Jaettava URL:** koko tila on osoitteessa; „Kopioi linkki”
 - **Tallenna kuva** (PNG), **Palauta oletukset**
@@ -107,6 +111,10 @@ Luku kuvaa puuhun sitoutunutta hiiltä, ei rakennuksen elinkaaripäästöjä.
 **Puutalo 3D** is a static, build-free web app for designing a parametric 3D timber house in the browser. Adjust length, width, wall height, roof type (gable / mono-pitch / hip) and pitch, wall type (log or timber frame with vertical board cladding), wood species and colour, windows, door, deck and time of day. A live panel estimates floor, wall and roof area, timber volume and carbon dioxide stored in the wood (`CO₂ = V × ρ × 0.5 × 44/12`; ρ ≈ 460 kg/m³ for pine, ≈ 420 kg/m³ for spruce). All numbers are rough estimates. The full state lives in the URL query string, so designs can be shared; you can also export a PNG screenshot.
 
 Run locally with `python3 -m http.server`, or deploy the repository root to GitHub Pages. Three.js 0.170.0 is loaded from jsDelivr via an import map; there is no bundler.
+
+## Miten tämä tehtiin
+
+Sovellus on rakennettu vaihe vaiheelta ihmisen ja tekoälyn yhteistyönä: Rysky toimi teknisenä johtajana ja katselmoijana, Claude Code kirjoitti koodin. Kunkin kierroksen löydökset, päätökset ja korjaukset on kirjattu yhteistyölokiin `COLLABORATION.md` (lokia ylläpitää Rysky). Laskentalogiikalle on nollariippuvuuksiset testit (`tests/calc.test.mjs`).
 
 ## Tekijät
 

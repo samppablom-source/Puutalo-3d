@@ -81,3 +81,31 @@ export const WALLS = {
   log: { id: 'log', label: 'Hirsi' },
   frame: { id: 'frame', label: 'Rankarunko' },
 };
+
+// Mallipohjat: asettavat kaikki suunnitteluparametrit (kellonaikaa ei kosketa)
+export const TEMPLATES = [
+  {
+    id: 'sauna',
+    label: 'Saunamökki',
+    values: { length: 5, width: 4, wallHeight: 2.5, roofType: 'gable', pitch: 25, wallType: 'log', species: 'pine', windows: 2, door: true, deck: true },
+    icon: '<path d="M4 15 14 7l10 8M7 14v10h14V14" /><path d="M11 24v-5h6v5" /><path d="M24 3c-1.5 1.6 1.5 2.4 0 4M28 3c-1.5 1.6 1.5 2.4 0 4" />',
+  },
+  {
+    id: 'cottage',
+    label: 'Kesämökki',
+    values: { length: 8, width: 6, wallHeight: 2.6, roofType: 'gable', pitch: 28, wallType: 'frame', species: 'red', windows: 4, door: true, deck: true },
+    icon: '<path d="M3 15 14 5l11 10M6 13v11h16V13" /><path d="M19 8V4h3v6M11 24v-6h4v6M3 26h22" />',
+  },
+  {
+    id: 'house',
+    label: 'Omakotitalo',
+    values: { length: 13, width: 9, wallHeight: 2.8, roofType: 'hip', pitch: 22, wallType: 'frame', species: 'white', windows: 9, door: true, deck: true },
+    icon: '<path d="M2 15 7 7h14l5 8zM5 15v9h18v-9M10 24v-5h3v5M16 17h4v3h-4z" />',
+  },
+  {
+    id: 'modern',
+    label: 'Moderni',
+    values: { length: 12, width: 6, wallHeight: 3, roofType: 'shed', pitch: 10, wallType: 'frame', species: 'tar', windows: 6, door: true, deck: false },
+    icon: '<path d="M2 11 26 6v4M3 10v14h22V9" /><path d="M7 14h5v5H7zM15 14h6v5h-6z" />',
+  },
+];

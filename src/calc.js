@@ -65,16 +65,15 @@ export function planOpenings(state) {
   return { byWall, placed, capacity, requested: state.windows };
 }
 
-/** Katon geometria: harjakorkeus, räystäskorkeus jne. (mitat metreinä) */
+/** Katon korkein kohta (m, lattiatasosta). */
 export function roofDims(state) {
   const { length: L, width: W, wallHeight: H, roofType, pitch } = state;
   const tp = Math.tan(rad(pitch));
-  const o = C.overhang;
   let ridge;
   if (roofType === 'gable') ridge = H + (W / 2) * tp;
   else if (roofType === 'shed') ridge = H + W * tp;
   else ridge = H + (Math.min(L, W) / 2) * tp;
-  return { tanP: tp, cosP: Math.cos(rad(pitch)), ridge, eaveDrop: o * tp, rise: ridge - H };
+  return { ridge };
 }
 
 /** Pystyetäisyys katon alapinnasta (m, seinänlinjan korkeus H = 0 + H) pisteessä (x,z). */

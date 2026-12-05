@@ -9,7 +9,17 @@
       content="Puutalo 3D: parametrinen 3D-suunnittelija hirsi- ja rankarunkoisille puutaloille. Säädä mitat, katto, värit ja aurinko – ja näe arvio pinta-aloista, puun määrästä ja hiilidioksidivarastosta."
     />
     <meta name="theme-color" content="#2c5a43" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c5a43'/%3E%3Cpath d='M6 17 16 8l10 9h-3v8H9v-8z' fill='%23f3eee4'/%3E%3C/svg%3E" />
+    <link rel="canonical" href="https://samppablom-source.github.io/Puutalo-3d/" />
+    <meta property="og:title" content="Puutalo 3D – suunnittele puutalosi selaimessa" />
+    <meta
+      property="og:description"
+      content="Parametrinen 3D-puutalosuunnittelija: säädä mitat, katto, seinät, väri ja aurinko – ja näe arvio pinta-aloista, puun määrästä ja sitoutuneesta hiilidioksidista."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://samppablom-source.github.io/Puutalo-3d/" />
+    <meta property="og:locale" content="fi_FI" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c5a43'/%3E%3Cpath d='M6 17 16 8l10 9h-3v8H9v-8z' fill='%23f3eee4'/%3E%3Crect x='14' y='19' width='4' height='6' rx='1' fill='%232c5a43'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="styles.css" />
     <script type="importmap">
       {
@@ -24,6 +34,10 @@
     <div class="app">
       <section class="stage" aria-label="3D-näkymä">
         <canvas id="view" role="img" aria-label="Interaktiivinen 3D-malli puutalosta. Kierrä vetämällä, zoomaa vierittämällä tai nipistämällä."></canvas>
+        <button type="button" class="rotate-btn" id="btn-rotate" aria-pressed="false" title="Pyöritä taloa automaattisesti">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          Pyöritä
+        </button>
         <div class="minis" aria-hidden="true">
           <div class="mini"><strong data-c="floor"></strong><span>lattia</span></div>
           <div class="mini"><strong data-c="volume"></strong><span>puuta</span></div>
@@ -53,6 +67,11 @@
 
         <div class="panel-body" id="panel-body">
           <div class="panel-scroll">
+            <section class="card" aria-labelledby="h-tpl">
+              <h2 id="h-tpl">Mallit</h2>
+              <div class="tpl-grid" id="templates" role="group" aria-label="Mallipohjat"></div>
+            </section>
+
             <section class="card" aria-labelledby="h-dim">
               <h2 id="h-dim">Mitat</h2>
               <div class="field">

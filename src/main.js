@@ -128,7 +128,6 @@ function layout() {
 initUI(store, { copyLink, screenshot, reset, layoutChanged: layout });
 mq.addEventListener('change', layout);
 new ResizeObserver(layout).observe(stage);
-window.addEventListener('resize', layout);
 
 /* ---- Käynnistys ---- */
 const initial = store.get();
@@ -141,7 +140,20 @@ view.start();
 
 // Ohjeteksti piiloon ensimmäisen vuorovaikutuksen jälkeen
 const hint = document.getElementById('hint');
-const hideHint = () => hint.classList.add('hidden');
-for (const ev of ['pointerdown', 'wheel', 'touchstart']) canvas.addEventListener(ev, hideHint, { once: true, passive: true });
-setTimeout(hideHint, 4000);
+const HINT_EVENTS = ['pointerdown', 'wheel', 'touchstart'];
+function hideHint() {
+  hint.classList.add('hidden');
+  clearTimeout(hintTimer);
+  for (const ev of HINT_EVENTS) canvas.removeEventListener(ev, hideHint);
+}
+const hintTimer = setTimeout(hideHint, 4000);
+for (const ev of HINT_EVENTS) canvas.addEventListener(ev, hideHint, { passive: true });
+
+// Automaattipyöritys: oletuksena pois, ei tilassa eikä URLissa
+const rotateBtn = document.getElementById('btn-rotate');
+rotateBtn.addEventListener('click', () => {
+  const on = rotateBtn.getAttribute('aria-pressed') !== 'true';
+  rotateBtn.setAttribute('aria-pressed', String(on));
+  view.setAutoRotate(on);
+});
 
